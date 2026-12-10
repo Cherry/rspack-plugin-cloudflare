@@ -151,7 +151,7 @@ export function getAssetConfig(options: AssetWorkerOptions, rules: AssetRules, l
 		Object.assign(config, constructRedirects({ redirects, redirectsFile: '_redirects', logger: parserLogger }));
 	}
 	if (rules.headers !== undefined) {
-		Object.assign(config, constructHeaders({ headers: parseHeaders(rules.headers), headersFile: '_headers', logger: parserLogger }));
+		Object.assign(config, constructHeaders({ headers: parseHeaders(rules.headers), headersFile: '_headers', logger: parserLogger, mode: 'workers-static-assets' }));
 	}
 	return config;
 }

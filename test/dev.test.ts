@@ -66,6 +66,8 @@ describe('rspack serve', () => {
 	it('applies _headers and _redirects from the build, like the deployed asset Worker', async () => {
 		const robots = await fetch(`${server.origin}/robots.txt`);
 		expect(robots.headers.get('x-fixture')).toBe('from-headers');
+		// Workers merges repeated path blocks, unlike Pages where the last one wins
+		expect(robots.headers.get('x-fixture-repeated')).toBe('second-block');
 		// dev files keep their names across rebuilds, so nothing may tell the browser to reuse them
 		expect(robots.headers.get('etag')).toBeNull();
 

@@ -1,2 +1,5 @@
 /robots.txt
   X-Fixture: from-headers
+
+/robots.txt
+  X-Fixture-Repeated: second-block
