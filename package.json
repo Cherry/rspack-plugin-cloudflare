@@ -50,7 +50,7 @@
 		"access": "public"
 	},
 	"devDependencies": {
-		"@cloudflare/workers-types": "5.20261203.1",
+		"@cloudflare/workers-types": "5.20261207.1",
 		"@nodecraft/eslint-config": "55.0.0",
 		"@rspack/cli": "2.3.5",
 		"@rspack/core": "2.3.5",
@@ -67,20 +67,20 @@
 		"globals": "17.15.0",
 		"ignore": "5.3.2",
 		"mime": "4.1.2",
-		"miniflare": "5.20261201.0-beta",
+		"miniflare": "5.20261203.0-beta",
 		"semantic-release": "26.0.1",
 		"toucan-js": "4.0.0",
 		"tsdown": "0.23.8",
 		"typescript": "6.0.3",
 		"typescript-eslint": "8.74.0",
 		"vitest": "5.1.2",
-		"wrangler": "4.171.0"
+		"wrangler": "4.171.1"
 	},
 	"dependencies": {
-		"@cloudflare/config": "1.0.0-rc.7",
-		"@cloudflare/containers-shared": "0.28.3",
+		"@cloudflare/config": "1.0.0-rc.8",
+		"@cloudflare/containers-shared": "0.28.4",
 		"@cloudflare/unenv-preset": "2.16.2",
-		"@cloudflare/workers-utils": "0.61.0",
+		"@cloudflare/workers-utils": "0.62.0",
 		"unenv": "2.0.0-rc.24",
 		"ws": "8.23.1"
 	},

@@ -62,15 +62,11 @@ function findConfigPath(context: string, configPath: string | undefined) {
 
 /** Loads `cloudflare.config.ts` into the same Config wrangler reads from its own files, the way `wrangler --experimental-new-config` does. */
 async function readCloudflareConfig(configPath: string, mode: string | undefined, clientOutputPath: string | undefined) {
-	const { result, dependencies } = await loadAndParseConfig(configPath, { isPreview: false, mode });
-	if (!result.success) {
-		const issues = result.error.issues.map(issue => `  - ${issue.path.map(String).join('.') || '(root)'}: ${issue.message}`);
-		throw new Error(`Invalid ${configPath}:\n${issues.join('\n')}`);
-	}
-	if (!result.data.worker) {
+	const { config: parsedConfig, dependencies } = await loadAndParseConfig(configPath, { isPreview: false, mode });
+	if (!parsedConfig.worker) {
 		throw new Error(`${configPath} must define a Worker using the \`worker\` property.`);
 	}
-	const rawConfig = convertToWranglerConfig(result.data);
+	const rawConfig = convertToWranglerConfig(parsedConfig);
 	// cloudflare.config.ts leaves the assets directory to the bundler, which Vite fills with its client build output
 	if (rawConfig.assets && clientOutputPath) {
 		rawConfig.assets.directory = clientOutputPath;
