@@ -25,7 +25,7 @@ jobs:
           persist-credentials: false
           # workers-shared, bundled into dist, comes from the pinned workers-sdk submodule
           submodules: true
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -35,7 +35,7 @@ jobs:
       # Fails when .github/workflows/actions.lock is missing a dependency or a locked commit is rejected
       - name: Verify actions lockfile
         run: |
-          gh extension install github/gh-actions-lock --pin v0.4.1
+          gh extension install github/gh-actions-lock --pin v0.5.1
           gh actions-lock --verify
         env:
           GH_TOKEN: ${{ github.token }}
@@ -55,7 +55,7 @@ jobs:
           persist-credentials: false
           # workers-shared, bundled into dist, comes from the pinned workers-sdk submodule
           submodules: true
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -72,7 +72,7 @@ jobs:
         with:
           persist-credentials: false
           submodules: true
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -105,9 +105,10 @@ jobs:
           persist-credentials: false
           # workers-shared, bundled into dist, comes from the pinned workers-sdk submodule
           submodules: true
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
-          node-version: 24
+          # semantic-release 26 requires Node 26.13+
+          node-version: 26
           cache: npm
       - run: npm ci
       - run: npx semantic-release
