@@ -51,7 +51,7 @@
 	},
 	"devDependencies": {
 		"@cloudflare/workers-types": "5.20261203.1",
-		"@nodecraft/eslint-config": "54.0.0",
+		"@nodecraft/eslint-config": "55.0.0",
 		"@rspack/cli": "2.3.2",
 		"@rspack/core": "2.3.2",
 		"@rspack/dev-server": "2.2.2",
