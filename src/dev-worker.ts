@@ -3,10 +3,9 @@ import { readFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import { convertConfigToBindings } from '@cloudflare/workers-utils';
+import { convertConfigToBindings } from '@cloudflare/workers-utils/config';
 import { maybeStartOrUpdateRemoteProxySession, unstable_getMiniflareWorkerOptions } from 'wrangler';
 
-import { generateContainerBuildId, getContainerOptions } from './containers.js';
 import {
 	HMR_HEADER,
 	HMR_RUNNER_CLASS,
@@ -21,6 +20,7 @@ import type { AssetWorkerOptions } from './assets.js';
 import type { ResolvedWorker } from './config.js';
 import type { CloudflarePluginOptions } from './options.js';
 import type { AdditionalModulesPlugin, VirtualModules } from './worker-config.js';
+import type { ContainerDevOptions } from '@cloudflare/containers-shared';
 import type {
 	Compiler,
 	MultiStats,
@@ -39,11 +39,20 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** The export names rspack found on `main`, or undefined when it couldn't tell, like for CommonJS. */
-function getProvidedExports(stats: Stats, main: string) {
-	const { modules = [] } = stats.toJson({ all: false, modules: true, providedExports: true });
-	const mainModule = modules.find(module => module.nameForCondition && path.resolve(module.nameForCondition) === path.resolve(main));
-	const provided = mainModule?.providedExports;
+/** The export names rspack found on `filePath`, or undefined when it couldn't tell, like for CommonJS. */
+function getProvidedExports(stats: Stats, filePath: string) {
+	const { moduleGraph, modules } = stats.compilation;
+	const resolvedPath = path.resolve(filePath);
+	const isFile = (name: string | null | undefined) => typeof name === 'string' && path.resolve(name) === resolvedPath;
+	let provided: unknown;
+	if ('getProvidedExports' in moduleGraph) {
+		const module = [...modules].find(candidate => isFile(candidate.nameForCondition()));
+		provided = module && moduleGraph.getProvidedExports(module);
+	} else {
+		// rspack 2.0 only lists exports in stats, which are slow to build for Workers with many modules
+		const { modules: statsModules = [] } = stats.toJson({ all: false, modules: true, providedExports: true });
+		provided = statsModules.find(module => isFile(module.nameForCondition))?.providedExports;
+	}
 	return Array.isArray(provided) ? provided.map(String).toSorted((left, right) => left.localeCompare(right)) : undefined;
 }
 
@@ -190,7 +199,7 @@ export class DevWorker {
 
 	start() {
 		const { main } = this.#resolved;
-		this.#containerBuildId = generateContainerBuildId();
+		this.#containerBuildId = randomUUID().slice(0, 8);
 		if (!main) {
 			this.building = false;
 			return;
@@ -216,7 +225,7 @@ export class DevWorker {
 			this.building = true;
 			this.#events.onBuildStart(this);
 		});
-		this.#watching = workerCompiler.watch({}, (error, stats) => {
+		this.#watching = workerCompiler.watch(workerCompiler.options.watchOptions, (error, stats) => {
 			if (this.#handleBuild(main, error, stats)) {
 				if (!this.buildError) {
 					this.#builtModules = this.#readBuiltModules();
@@ -288,6 +297,12 @@ export class DevWorker {
 		// assets are left out of the Worker because the session runs the router and asset Workers itself
 		const { modulesRules: _modulesRules, assets, ...options } = workerOptions;
 		const containersEnabled = Boolean(config.containers?.length) && config.dev.enable_containers;
+		let containerOptions: ContainerDevOptions[] = [];
+		if (containersEnabled) {
+			// slow to load, and most projects have no containers
+			const { getContainerOptions } = await import('./containers.js');
+			containerOptions = getContainerOptions(config, this.#containerBuildId);
+		}
 		let assetWorkerOptions: AssetWorkerOptions | undefined;
 		if (assets) {
 			const { routerConfig, assetConfig } = assets as AssetWorkerOptions;
@@ -296,7 +311,7 @@ export class DevWorker {
 		return {
 			assetWorkerOptions,
 			externalWorkers,
-			containerOptions: containersEnabled ? getContainerOptions(config, this.#containerBuildId) : [],
+			containerOptions,
 			worker: {
 				...options,
 				name: this.name,

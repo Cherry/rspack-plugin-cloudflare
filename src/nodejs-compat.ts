@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 
 import { getCloudflarePreset } from '@cloudflare/unenv-preset';
 // from workers-utils rather than Miniflare, which comes from the user's wrangler and dropped this export in 5.20261103
-import { getNodeCompat } from '@cloudflare/workers-utils';
+import { getNodeCompat } from '@cloudflare/workers-utils/node-compat';
 import { defineEnv } from 'unenv';
 
 import type { ResolvedWorker } from './config.js';

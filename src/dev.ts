@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { convertConfigToBindings, printBindings } from '@cloudflare/workers-utils';
+import { convertConfigToBindings } from '@cloudflare/workers-utils/config';
 import { WebSocketServer } from 'ws';
 
 import {
@@ -11,7 +11,6 @@ import {
 	getAssetConfig,
 	getAssetWorkers,
 } from './assets.js';
-import { getContainerEngine, getDockerPath, prepareContainerImages } from './containers.js';
 import { DevWorker } from './dev-worker.js';
 import {
 	createRequestInit,
@@ -33,6 +32,7 @@ import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import type { Duplex } from 'node:stream';
 
 type Logger = ReturnType<Compiler['getInfrastructureLogger']>;
+type PrintBindings = typeof import('@cloudflare/workers-utils').printBindings;
 
 /** What the session needs from the dev server it runs inside. */
 interface DevServerHooks {
@@ -189,8 +189,9 @@ export class DevSession {
 				return;
 			}
 			this.#miniflare = new miniflare.Miniflare(await this.#getMiniflareOptions());
-			await this.#miniflare.ready;
-			this.#printReady();
+			// loads while workerd starts, since importing it up front would delay that
+			const [{ printBindings }] = await Promise.all([import('@cloudflare/workers-utils'), this.#miniflare.ready]);
+			this.#printReady(printBindings);
 			this.#markLoaded();
 			return;
 		}
@@ -224,7 +225,7 @@ export class DevSession {
 		this.#updated.clear();
 	}
 
-	#printReady() {
+	#printReady(printBindings: PrintBindings) {
 		for (const worker of this.#workers) {
 			const { config, name } = worker.resolved;
 			printBindings(convertConfigToBindings(config, { usePreviewIds: true }), {
@@ -270,6 +271,7 @@ export class DevSession {
 		if (!first) {
 			return;
 		}
+		const { getContainerEngine, getDockerPath, prepareContainerImages } = await import('./containers.js');
 		const dockerPath = getDockerPath();
 		const pending = withContainers.map(({ config, containerOptions }) => {
 			return { config, containerOptions: containerOptions.filter(options => !this.#containerTags.has(options.image_tag)) };

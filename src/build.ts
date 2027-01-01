@@ -2,7 +2,6 @@ import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import { PATH_TO_DEPLOY_CONFIG } from '@cloudflare/workers-utils';
 import { unstable_getVarsForDev } from 'wrangler';
 
 import { IMPORTED_ASSETS_DIR, createWorkerConfig } from './worker-config.js';
@@ -10,6 +9,9 @@ import { IMPORTED_ASSETS_DIR, createWorkerConfig } from './worker-config.js';
 import type { ResolvedWorker } from './config.js';
 import type { CloudflarePluginOptions } from './options.js';
 import type { Compiler, Stats } from '@rspack/core';
+
+// where wrangler looks for a redirect to built configs; workers-utils exports this only from its slow-loading root entry
+const PATH_TO_DEPLOY_CONFIG = '.wrangler/deploy/config.json';
 
 // readConfig's file paths and bundling settings that rspack has already applied, so deploy must not apply them again. The
 // environment fields stay, since deploy checks --env against them and tags sibling environments with them

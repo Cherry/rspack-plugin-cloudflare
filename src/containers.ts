@@ -5,7 +5,6 @@ import { createContainerDevPlan, prepareContainerImagesForDev, resolveDockerHost
 import type { WorkerConfig } from './options.js';
 import type { ContainerDevOptions, ViteLogger } from '@cloudflare/containers-shared';
 
-export { generateContainerBuildId } from '@cloudflare/containers-shared';
 // reads `WRANGLER_DOCKER_BIN` like wrangler, so both find the same Docker
 export { getDockerPath } from '@cloudflare/workers-utils/docker-path';
 

@@ -138,6 +138,11 @@ describe('rspack serve', () => {
 		expect(page).toContain('%2Ffixture');
 	});
 
+	it('doesn\'t rebuild the Worker until one of its files changes', () => {
+		expect(server.output).toContain('Worker "fixture" ready');
+		expect(server.output).not.toContain('Worker "fixture" hot updated');
+	});
+
 	it('hot updates edited modules in place, keeping other modules\' state and Durable Object storage', async () => {
 		const countBefore = await server.getJson<{ count: number; }>('/api/counter');
 		const hitsBefore = await server.getJson<{ hits: number; }>('/api/hits');
