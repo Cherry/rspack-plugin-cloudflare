@@ -1,8 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { convertToWranglerConfig, loadAndParseConfig } from '@cloudflare/config';
-import { normalizeAndValidateConfig } from '@cloudflare/workers-utils';
+import { normalizeAndValidateConfig } from '@cloudflare/workers-utils/config';
 import { unstable_readConfig } from 'wrangler';
 
 import type {
@@ -62,6 +61,8 @@ function findConfigPath(context: string, configPath: string | undefined) {
 
 /** Loads `cloudflare.config.ts` into the same Config wrangler reads from its own files, the way `wrangler --experimental-new-config` does. */
 async function readCloudflareConfig(configPath: string, mode: string | undefined, clientOutputPath: string | undefined) {
+	// slow to load, and projects with a Wrangler config never need it
+	const { convertToWranglerConfig, loadAndParseConfig } = await import('@cloudflare/config');
 	const { config: parsedConfig, dependencies } = await loadAndParseConfig(configPath, { isPreview: false, mode });
 	if (!parsedConfig.worker) {
 		throw new Error(`${configPath} must define a Worker using the \`worker\` property.`);

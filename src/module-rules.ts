@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { DEFAULT_MODULE_RULES } from '@cloudflare/workers-utils';
+import { DEFAULT_MODULE_RULES } from '@cloudflare/workers-utils/config';
 
 import type { ResolvedWorker } from './config.js';
 

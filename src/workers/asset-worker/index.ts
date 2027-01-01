@@ -11,8 +11,25 @@ interface DevEnv extends Env {
 const ORIGIN = 'http://assets.local';
 
 export default class DevAssetWorker extends AssetWorkerInner<DevEnv> {
+	#readsFiles = false;
+	// the file the last lookup found, already being read to save another trip to the dev server
+	#found: { eTag: string; file: Response; } | undefined;
+
+	async #read(eTag: string) {
+		return this.env.__RSPACK_ASSETS__.fetch(new URL(`/read?${new URLSearchParams({ eTag })}`, ORIGIN));
+	}
+
+	#takeFound() {
+		const found = this.#found;
+		this.#found = undefined;
+		return found;
+	}
+
 	override async fetch(request: Request) {
+		this.#readsFiles = request.method === 'GET';
 		const response = await super.fetch(request);
+		// redirects look a file up without reading it
+		await this.#takeFound()?.file.body?.cancel();
 		const devResponse = new Response(response.body, response);
 		// dev files keep their names across rebuilds, so the browser must never reuse a cached copy
 		devResponse.headers.delete('ETag');
@@ -21,12 +38,22 @@ export default class DevAssetWorker extends AssetWorkerInner<DevEnv> {
 	}
 
 	override async unstable_exists(pathname: string) {
-		const response = await this.env.__RSPACK_ASSETS__.fetch(new URL(`/exists?${new URLSearchParams({ pathname })}`, ORIGIN));
-		return response.json<string | null>();
+		if (!this.#readsFiles) {
+			const response = await this.env.__RSPACK_ASSETS__.fetch(new URL(`/exists?${new URLSearchParams({ pathname })}`, ORIGIN));
+			return response.json<string | null>();
+		}
+		const file = await this.#read(pathname);
+		if (!file.ok) {
+			return null;
+		}
+		await this.#takeFound()?.file.body?.cancel();
+		this.#found = { eTag: pathname, file };
+		return pathname;
 	}
 
 	override async unstable_getByETag(eTag: string) {
-		const response = await this.env.__RSPACK_ASSETS__.fetch(new URL(`/read?${new URLSearchParams({ eTag })}`, ORIGIN));
+		const found = this.#found?.eTag === eTag ? this.#takeFound() : undefined;
+		const response = found?.file ?? await this.#read(eTag);
 		if (!response.ok || !response.body) {
 			throw new Error(`Asset ${eTag} disappeared before it could be read.`);
 		}
